@@ -2,9 +2,11 @@ import adi
 import matplotlib.pyplot as plt
 import numpy as np
 
+from sdr_finder import find_pluto
+
 # Initialize connection
-PLUTO_IP = "192.168.2.1"
-sdr = adi.Pluto(uri=f"ip:{PLUTO_IP}")
+PLUTO_URI = find_pluto()
+sdr = adi.Pluto(uri=PLUTO_URI)
 
 try:
     # Configure RF Parameters
