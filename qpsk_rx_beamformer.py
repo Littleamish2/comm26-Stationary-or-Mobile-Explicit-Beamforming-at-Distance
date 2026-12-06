@@ -28,16 +28,28 @@ sdr.gain_control_mode_chan1 = "manual"
 sdr.rx_hardwaregain_chan1 = RX_GAIN
 
 
-def log(trial, config, r):
+def log(trial, config, r, message=""):
     print(f"     {config:4s} BER={r['ber']:.4%}  SNR={r['snr_db']:5.1f} dB")
+
+    import csv
+
     new = not os.path.exists("results.csv")
-    with open("results.csv", "a") as f:
+    with open("results.csv", "a", newline="") as f:
+        writer = csv.writer(f)
+
         if new:
-            f.write("trial,config,ber,snr_db\n")
-        f.write(f"{trial},{config},{r['ber']},{r['snr_db']}\n")
+            writer.writerow([
+                "trial", "config", "ber", "snr_db",
+                "message", "center_frequency_MHz", "sample_rate_MSamples"
+            ])
+
+        writer.writerow([
+            trial, config, r['ber'], r['snr_db'],
+            message, FC / 1e6, FS / 1e6
+        ])
 
 trial = 0
-sleepTime=5
+sleepTime=0
 try:
     while(trial < N_TRIALS):
         print(f"Waiting for [{trial}]")
@@ -52,10 +64,19 @@ try:
         rx0, rx1 = sdr.rx()
 
         print(f"[{trial}]")
-        log(trial, "QPSK", receive(rx0))
-        r = receive(apply_weights(rx0, rx1, mrc_weights(rx0, rx1)))
-        log(trial, "W/ MRC", r)
-        print(f"     message: {r['text']!r}")
+
+        # RX0 alone
+        r0 = receive(rx0)
+        log(trial, "QPSK", r0, r0['text'])
+
+        # MRC beamforming
+        r_mrc = receive(
+            apply_weights(rx0, rx1, mrc_weights(rx0, rx1))
+        )
+        log(trial, "W/ MRC", r_mrc, r_mrc['text'])
+
+        print(f"     QPSK message: {r0['text']!r}")
+        print(f"     MRC message:  {r_mrc['text']!r}")
 
         trial += 1
 
