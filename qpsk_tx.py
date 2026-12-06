@@ -11,6 +11,12 @@ TX_GAIN = -10               # TX hardware gain (dB)
 N_REPEATS = 32              # Number of repeated packets
 
 # Two Plutos on one computer? PLUTO_URI=usb:2.29.5 python qpsk_tx.py
+
+# To set up environment for ONE radio if Libiio is not installed,
+# use
+# Windows: "set PLUTO_URI=usb:" in command prompt & 'echo %PLUTO_URI%' to check
+# Mac: 'export PLUTO_URI="usb:"' in terminal & 'echo $PLUTO_URI' to check
+
 sdr = adi.Pluto(uri=os.environ.get("PLUTO_URI") or find_pluto())
 sdr.sample_rate = link.FS
 sdr.tx_lo = int(link.FC)
