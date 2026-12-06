@@ -13,7 +13,6 @@ N_REPEATS = 32              # Number of repeated packets
 # Two Plutos on one computer? PLUTO_URI=usb:2.29.5 python qpsk_tx.py
 
 # To set up environment for ONE radio if Libiio is not installed,
-# use
 # Windows: "set PLUTO_URI=usb:" in command prompt & 'echo %PLUTO_URI%' to check
 # Mac: 'export PLUTO_URI="usb:"' in terminal & 'echo $PLUTO_URI' to check
 
