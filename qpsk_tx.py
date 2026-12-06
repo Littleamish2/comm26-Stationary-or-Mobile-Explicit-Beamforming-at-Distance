@@ -1,4 +1,6 @@
 """One-antenna transmitter (stock Pluto). Run first; Ctrl+C to stop."""
+# REQUIRES LIBIIO TO WORK
+
 import os
 import time
 import adi
@@ -10,11 +12,6 @@ import qpsk_common as link
 TX_GAIN = -10               # TX hardware gain (dB)
 N_REPEATS = 32              # Number of repeated packets
 
-# Two Plutos on one computer? PLUTO_URI=usb:2.29.5 python qpsk_tx.py
-
-# To set up environment for ONE radio if Libiio is not installed,
-# Windows: "set PLUTO_URI=usb:" in command prompt & 'echo %PLUTO_URI%' to check
-# Mac: 'export PLUTO_URI="usb:"' in terminal & 'echo $PLUTO_URI' to check
 
 sdr = adi.Pluto(uri=os.environ.get("PLUTO_URI") or find_pluto())
 sdr.sample_rate = link.FS
