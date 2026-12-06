@@ -5,8 +5,8 @@ import numpy as np
 from scipy.signal import fftconvolve, upfirdn
 from commpy.filters import rrcosfilter
 
-FC = 915e6
-FS = int(2.4e6)
+FC = 2e9
+FS = int(30e6)
 SPS = 8
 N1, N2, L = 512, 512, 7                       # tone length, training length, guard = L-1 zeros
 TX_AMPLITUDE = 2**14 * 0.7

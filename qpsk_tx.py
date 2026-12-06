@@ -16,7 +16,7 @@ N_REPEATS = 32              # Number of repeated packets
 sdr = adi.Pluto(uri=os.environ.get("PLUTO_URI") or find_pluto())
 sdr.sample_rate = link.FS
 sdr.tx_lo = int(link.FC)
-sdr.tx_rf_bandwidth = int(2e6)
+sdr.tx_rf_bandwidth = int(link.FS)
 sdr.tx_hardwaregain_chan0 = TX_GAIN
 sdr.tx_cyclic_buffer = True
 
