@@ -1,39 +1,51 @@
+"""Two-antenna receiver (modified Pluto). Scores RX0 alone vs the MRC-beamformed stream.
+Usage: python qpsk_rx_beamformer.py [distance_m]"""
+import os
+import sys
 import adi
-import matplotlib.pyplot as plt
-import numpy as np
 
 from sdr_finder import find_pluto
+from qpsk_common import receive, FS, FC, RX_BUFFER
+from beamforming import mrc_weights, apply_weights
 
-# Initialize connection
-PLUTO_URI = find_pluto()
-sdr = adi.Pluto(uri=PLUTO_URI)
+DISTANCE_M = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0
+N_TRIALS = 10               # Number of buffers to receive and score
+RX_GAIN = 30                # dB
+
+# Two RX channels need adi.ad9361 (adi.Pluto only exposes one)
+# Two Plutos on one computer? PLUTO_URI=usb:2.28.5 python qpsk_rx_beamformer.py
+sdr = adi.ad9361(uri=os.environ.get("PLUTO_URI") or find_pluto())
+sdr.sample_rate = FS
+sdr.rx_lo = int(FC)
+sdr.rx_rf_bandwidth = int(2e6)
+sdr.rx_enabled_channels = [0, 1]
+sdr.rx_buffer_size = RX_BUFFER
+sdr.gain_control_mode_chan0 = "manual"
+sdr.rx_hardwaregain_chan0 = RX_GAIN
+sdr.gain_control_mode_chan1 = "manual"
+sdr.rx_hardwaregain_chan1 = RX_GAIN
+
+
+def log(trial, config, r):
+    print(f"     {config:4s} BER={r['ber']:.2e}  SNR={r['snr_db']:5.1f} dB")
+    new = not os.path.exists("results.csv")
+    with open("results.csv", "a") as f:
+        if new:
+            f.write("trial,config,distance_m,ber,snr_db\n")
+        f.write(f"{trial},{config},{DISTANCE_M},{r['ber']},{r['snr_db']}\n")
+
 
 try:
-    # Configure RF Parameters
-    sdr.sample_rate = int(2.4e6)
-    sdr.rx_lo = int(100.1e6)  # Center frequency
-    sdr.rx_rf_bandwidth = int(2e6)
-    sdr.rx_buffer_size = 1024 * 10  # Number of samples to read per buffer
+    for trial in range(N_TRIALS):
+        for _ in range(3):              # discard stale buffers
+            sdr.rx()
+        rx0, rx1 = sdr.rx()
 
-    # Configure gain mode
-    sdr.gain_control_mode_chan0 = 'manual'
-    sdr.rx_hardwaregain_chan0 = 30  # in dB
-
-    print(f"Streaming from PlutoSDR at {sdr.rx_lo / 1e6} MHz...")
-
-    # Enable dual channels
-    sdr.rx_enabled_channels = [0, 1]
-    iq_samples = sdr.rx() # 1x2 array of received samples from each channel
-
-    # Time Domain & Spectrum Visual
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 6))
-
-    # Plot Power Spectral Density (Frequency Domain)
-    ax2.psd(iq_samples, NFFT=1024, Fs=sdr.sample_rate / 1e6, Fc=sdr.rx_lo / 1e6)
-    ax2.set_title("Frequency Domain (PSD)")
-
-    plt.tight_layout()
-    plt.show()
+        print(f"[{trial}]")
+        log(trial, "RX0", receive(rx0))
+        r = receive(apply_weights(rx0, rx1, mrc_weights(rx0, rx1)))
+        log(trial, "MRC", r)
+        print(f"     message: {r['text']!r}")
 
 finally:
     del sdr
