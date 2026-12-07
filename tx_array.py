@@ -1,5 +1,6 @@
-"""Two-antenna transmitter (modified Pluto). Start first, then run explicit_rx.py on the other radio.
-It sounds the channel until the receiver feeds back a command: sound, data + weights v, or stop."""
+#use with the two rdx antenna modified pluto, otherwise won't work
+#start this tranmission on one terminal, it'll keep transmitting
+#start the rx code on another terminal
 import json
 import os
 import socket
@@ -9,10 +10,9 @@ import numpy as np
 from sdr_finder import find_pluto
 import qpsk_common as link
 
-TX_GAIN = -10               # dB
+TX_GAIN = -10 # in dB
 
-# Two Plutos on one computer? PLUTO_URI=usb:2.29.5 python tx_array.py
-sdr = adi.ad9361(uri=os.environ.get("PLUTO_URI") or find_pluto())
+#sdr setup
 sdr.sample_rate = link.FS
 sdr.tx_lo = int(link.FC)
 sdr.tx_rf_bandwidth = int(2e6)
@@ -30,7 +30,7 @@ try:
     last = None
     while True:
         msg = json.loads(sock.recvfrom(4096)[0])
-        if msg == last:                 # the RX sends every command 3 times
+        if msg == last: 
             continue
         last = msg
         if msg["cmd"] == "stop":
