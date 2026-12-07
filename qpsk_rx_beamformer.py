@@ -14,6 +14,9 @@ DISTANCE_M = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0
 N_TRIALS = 6                # Number of buffers to receive and score
 RX_GAIN = 30                # dB
 
+TRIAL_NUMBER = 4  # Set experiment identifier here
+
+
 # Two RX channels need adi.ad9361 (adi.Pluto only exposes one)
 # Two Plutos on one computer? PLUTO_URI=usb:2.28.5 python qpsk_rx_beamformer.py
 sdr = adi.ad9361(uri=os.environ.get("PLUTO_URI") or find_pluto())
@@ -40,16 +43,18 @@ def log(trial, config, r, message=""):
         if new:
             writer.writerow([
                 "trial", "config", "ber", "snr_db",
-                "message", "center_frequency_MHz", "sample_rate_MSamples"
+                "message", "center_frequency_MHz",
+                "sample_rate_MSamples", "experiment_number"
             ])
 
         writer.writerow([
             trial, config, r['ber'], r['snr_db'],
-            message, FC / 1e6, FS / 1e6
+            message, FC / 1e6, FS / 1e6, TRIAL_NUMBER
         ])
 
 trial = 0
-sleepTime=0
+sleepTime=6
+
 try:
     while(trial < N_TRIALS):
         print(f"Waiting for [{trial}]")
