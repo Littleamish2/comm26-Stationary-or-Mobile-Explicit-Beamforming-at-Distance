@@ -1,17 +1,14 @@
-"""One-antenna transmitter (stock Pluto). Run first; Ctrl+C to stop."""
-# REQUIRES LIBIIO TO WORK
+#need libiio for this code to run, this is the transmitter code
 
 import os
 import time
 import adi
 import numpy as np
-
 from sdr_finder import find_pluto
 import qpsk_common as link
 
-TX_GAIN = -10               # TX hardware gain (dB)
-N_REPEATS = 32              # Number of repeated packets
-
+TX_GAIN = -10
+N_REPEATS = 32 
 
 sdr = adi.Pluto(uri=os.environ.get("PLUTO_URI") or find_pluto())
 sdr.sample_rate = link.FS
