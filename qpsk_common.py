@@ -1,6 +1,5 @@
-"""QPSK link shared by the TX and RX scripts.
-Packet (symbols): [CFO tone][guard][QPSK training][guard][Gray-QPSK message][guard]
-FS = 2.4 MS/s, SPS = 8 -> 300 kS/s, RRC rolloff 0.2 -> ~360 kHz wide. The channel is treated as flat."""
+#QPSK link shared by the TX and RX scripts.
+#Packet (symbols): [CFO tone][guard][QPSK training][guard][Gray-QPSK message][guard]
 import numpy as np
 from scipy.signal import fftconvolve, upfirdn
 from commpy.filters import rrcosfilter
@@ -8,22 +7,22 @@ from commpy.filters import rrcosfilter
 FC = 2e9
 FS = int(30e6)
 SPS = 8
-N1, N2, L = 512, 512, 7                       # tone length, training length, guard = L-1 zeros
+N1, N2, L = 512, 512, 7    
 TX_AMPLITUDE = 2**14 * 0.7
 RX_BUFFER = 2**17
 MESSAGE = "SoMEBaD: UVA ECE4710 beamforming test, message 0123456789".ljust(64)
 
 BITS = np.unpackbits(np.frombuffer(MESSAGE.encode("ascii"), dtype=np.uint8))
-PAYLOAD = (1 - 2.0 * BITS[0::2]) + 1j * (1 - 2.0 * BITS[1::2])         # Gray QPSK
+PAYLOAD = (1 - 2.0 * BITS[0::2]) + 1j * (1 - 2.0 * BITS[1::2])
 PACKET_LEN = N1 + N2 + len(PAYLOAD) + 3 * (L - 1)
-TRAIN_START = N1 + (L - 1)                    # packet start -> training
-PAY_START = TRAIN_START + N2 + (L - 1)        # packet start -> payload
+TRAIN_START = N1 + (L - 1)         
+PAY_START = TRAIN_START + N2 + (L - 1)  
 
 _, RRC = rrcosfilter(10 * SPS + 1, 0.2, SPS / FS, FS)
 RRC = RRC / np.sqrt(np.sum(RRC**2))
 
 
-# ---------------- transmit ----------------
+# transmit
 def training(seed=42):
     rs = np.random.RandomState(seed)
     return np.sign(rs.randn(N2)) + 1j * np.sign(rs.randn(N2))
@@ -36,17 +35,17 @@ def packet(seed=42):
 
 
 def to_pluto(symbols):
-    """Pulse-shape and scale symbols for the Pluto."""
+    #pulse shaping
     out = upfirdn(RRC, symbols, up=SPS)
     n = len(symbols) * SPS
     wave, tail = out[:n].copy(), out[n:]
-    wave[:len(tail)] += tail                  # wrap the filter tail so the repeated buffer is periodic
+    wave[:len(tail)] += tail     
     return (wave / np.max(np.abs(wave)) * TX_AMPLITUDE).astype(np.complex64)
 
 
-# ---------------- receive ----------------
+# receive
 def to_symbols(x):
-    """Matched filter, remove CFO (using 4th-power after isolating QPSK or coarse+fine), pick timing."""
+    #matched filter and CFO resistance
     y = fftconvolve(x, RRC, mode="same")
     y = y - np.mean(y)
 
@@ -63,7 +62,6 @@ def to_symbols(x):
 
 
 def find_packets(z, period=PACKET_LEN):
-    """Packet starts: correlate with the training, fold by the period, take the peak."""
     corr = np.abs(np.correlate(z, training(), "valid"))
     n = len(corr) // period
     first = np.argmax(corr[:n * period].reshape(n, period).sum(axis=0))
@@ -72,28 +70,22 @@ def find_packets(z, period=PACKET_LEN):
 
 
 def gain(z, start, seed=42):
-    """Complex channel gain from a packet's training symbols (least squares)."""
+    #determine the complex gain
     t, ref = start + TRAIN_START, training(seed)
     return np.vdot(ref, z[t:t + N2]) / np.vdot(ref, ref)
 
 
 def receive(x):
-    """BER, SNR (from EVM) and the message from one RX stream."""
-    try:
-        z = to_symbols(x)
-        starts = find_packets(z)
-        if len(starts) == 0:
-            raise RuntimeError("No complete packets found in buffer")
-        errors, sq_err = 0, 0.0
-        for s in starts:
-            eq = z[s + PAY_START:s + PAY_START + len(PAYLOAD)] / gain(z, s)
-            bits = np.zeros(len(BITS), dtype=np.uint8)
-            bits[0::2], bits[1::2] = eq.real < 0, eq.imag < 0
-            errors += np.sum(bits != BITS)
-            sq_err += np.sum(np.abs(eq - PAYLOAD)**2)
-        evm = np.sqrt(sq_err / (len(starts) * len(PAYLOAD) * 2))
-        return dict(ber=errors / (len(starts) * len(BITS)), snr_db=-20 * np.log10(evm),
-                    text=bytes(np.packbits(bits)).decode("ascii", "replace"))
-    except Exception as e:
-        print(f"     [receive debug] {type(e).__name__}: {e}")
-        return dict(ber=0.5, snr_db=np.nan, text="")
+    z = to_symbols(x)
+    starts = find_packets(z)
+    if len(starts) == 0:
+        raise RuntimeError("No complete packets found in buffer")
+    errors, sq_err = 0, 0.0
+    for s in starts:
+        eq = z[s + PAY_START:s + PAY_START + len(PAYLOAD)] / gain(z, s)
+        bits = np.zeros(len(BITS), dtype=np.uint8)
+        bits[0::2], bits[1::2] = eq.real < 0, eq.imag < 0
+        errors += np.sum(bits != BITS)
+        sq_err += np.sum(np.abs(eq - PAYLOAD)**2)
+    evm = np.sqrt(sq_err / (len(starts) * len(PAYLOAD) * 2))
+    return dict(ber=errors / (len(starts) * len(BITS)), snr_db=-20 * np.log10(evm), text=bytes(np.packbits(bits)).decode("ascii", "replace"))
