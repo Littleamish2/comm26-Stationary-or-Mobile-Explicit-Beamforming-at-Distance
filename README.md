@@ -9,3 +9,6 @@ apart (~16 cm at 915 MHz). The radios can be on separate computers, and no link 
     python summarize_results.py                # BER / SNR per distance, maximum range
 
 Two Plutos on one computer: PLUTO_URI=usb:2.28.5 python qpsk_rx_beamformer.py
+
+
+The file sdr_finder.py is a helper script to find the SDR device as a USB port utilizing Libiio.
