@@ -1,6 +1,6 @@
 # SoMEBaD: dual-RX (1 TX antenna, 2 RX antennas, receive beamforming with MRC)
 
-
+Video demonstration: https://www.google.com/url?q=https://www.youtube.com/watch?v%3DJiu5KzeO4JI&sa=D&source=docs&ust=1796678961485654&usg=AOvVaw1km_TizvZyM3sHaCmHO8eJ
 
 Radios: a stock Pluto transmits; a 2R2T-modified Pluto receives on two antennas about half a wavelength
 apart (~16 cm at 915 MHz). The radios can be on separate computers, and no link between them is needed.
