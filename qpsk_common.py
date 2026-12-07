@@ -76,16 +76,21 @@ def gain(z, start, seed=42):
 
 
 def receive(x):
-    z = to_symbols(x)
-    starts = find_packets(z)
-    if len(starts) == 0:
-        raise RuntimeError("No complete packets found in buffer")
-    errors, sq_err = 0, 0.0
-    for s in starts:
-        eq = z[s + PAY_START:s + PAY_START + len(PAYLOAD)] / gain(z, s)
-        bits = np.zeros(len(BITS), dtype=np.uint8)
-        bits[0::2], bits[1::2] = eq.real < 0, eq.imag < 0
-        errors += np.sum(bits != BITS)
-        sq_err += np.sum(np.abs(eq - PAYLOAD)**2)
-    evm = np.sqrt(sq_err / (len(starts) * len(PAYLOAD) * 2))
-    return dict(ber=errors / (len(starts) * len(BITS)), snr_db=-20 * np.log10(evm), text=bytes(np.packbits(bits)).decode("ascii", "replace"))
+    try:
+        z = to_symbols(x)
+        starts = find_packets(z)
+        if len(starts) == 0:
+            raise RuntimeError("No complete packets found in buffer")
+        errors, sq_err = 0, 0.0
+        for s in starts:
+            eq = z[s + PAY_START:s + PAY_START + len(PAYLOAD)] / gain(z, s)
+            bits = np.zeros(len(BITS), dtype=np.uint8)
+            bits[0::2], bits[1::2] = eq.real < 0, eq.imag < 0
+            errors += np.sum(bits != BITS)
+            sq_err += np.sum(np.abs(eq - PAYLOAD)**2)
+        evm = np.sqrt(sq_err / (len(starts) * len(PAYLOAD) * 2))
+        return dict(ber=errors / (len(starts) * len(BITS)), snr_db=-20 * np.log10(evm), text=bytes(np.packbits(bits)).decode("ascii", "replace"))
+    except Exception as e:
+        print(f"     [receive debug] {type(e).__name__}: {e}")
+        return dict(ber=0.5, snr_db=np.nan, text="")
+    
